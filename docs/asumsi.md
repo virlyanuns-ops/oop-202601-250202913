@@ -20,10 +20,11 @@ Salin setiap pertanyaan ambigu (nomor 1 sampai 7) ke sini dan jawab. Contoh:
 
 ## A-01: batas waktu bentrok
 - Pertanyaan: 09:00-11:00 dan 11:00-13:00 pada aset yang sama bentrok atau tidak?
-- Keputusan: (isi)
-- Alasan: (isi)
-- Dampak ke kode: (isi)
-- Tes yang membuktikan: (isi)
+- Keputusan: Kedua jadwal dianggap bentrok jika waktu selesai peminjaman pertama sama dengan waktu mulai peminjaman berikutnya pada aset yang sama.
+- Alasan: Untuk menghindari dua peminjaman menggunakan aset yang sama pada waktu pergantian jadwal secara bersamaan.
+- Dampak ke kode: JadwalPeminjaman.java, method bentrok().
+- Tes yang membuktikan: mahasiswa.BatasBentrokTest.
+
 
 ## Asumsi lain
 

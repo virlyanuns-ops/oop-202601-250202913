@@ -12,7 +12,7 @@ import id.ac.upb.asetpinjam.config.Varian;
  * Minggu 5: isi bisaDipinjam() dan ubah menjadi class abstrak
  * (TestSupport.aset(...) di folder test menyesuaikan sendiri, lihat docs/minggu-05.md).
  */
-public class Aset implements DapatDipinjam {
+public abstract class Aset implements DapatDipinjam {
 
     private String kode;
     private String nama;
@@ -77,10 +77,11 @@ public class Aset implements DapatDipinjam {
     }
 
     /** TODO minggu 5: true hanya jika status TERSEDIA dan kondisi bukan RUSAK_BERAT. */
-    @Override
-    public boolean bisaDipinjam() {
-        throw new UnsupportedOperationException("TODO minggu 5");
-    }
+   @Override
+public boolean bisaDipinjam() {
+    return status == StatusAset.TERSEDIA
+            && kondisi != Kondisi.RUSAK_BERAT;
+}
 
     /** TODO minggu 3: dioverride tiap subclass agar mengembalikan jenis yang benar. */
     public JenisAset getJenis() {
