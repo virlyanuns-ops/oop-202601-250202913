@@ -1,6 +1,12 @@
+
 package id.ac.upb.asetpinjam.jadwal;
 
+import id.ac.upb.asetpinjam.exception.KuotaHabisException;
+import id.ac.upb.asetpinjam.exception.PeminjamanBentrokException;
+import id.ac.upb.asetpinjam.model.JenisAset;
 import id.ac.upb.asetpinjam.model.Peminjaman;
+import id.ac.upb.asetpinjam.model.StatusPeminjaman;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -9,8 +15,8 @@ import java.util.Comparator;
 /**
  * Jadwal peminjaman di memori.
  *
- * <p>Minggu 7: bentrok, semuaUrutMulai, perAset, hapus. Minggu 9: ajukan (melempar exception).
- * tambah() DISEDIAKAN dan sengaja TIDAK memeriksa apa pun.
+ * Minggu 7: bentrok, semuaUrutMulai, perAset, hapus.
+ * Minggu 9: ajukan dengan pemeriksaan exception.
  */
 public class JadwalPeminjaman {
 
@@ -29,66 +35,101 @@ public class JadwalPeminjaman {
         return daftar;
     }
 
-    /** Menambah apa adanya tanpa pemeriksaan. */
+    /** Menambah peminjaman tanpa pemeriksaan. */
     public void tambah(Peminjaman p) {
         daftar.add(p);
     }
 
-    /**
-     * TODO minggu 7: true jika {@code baru} bentrok dengan peminjaman yang sudah ada untuk ASET YANG SAMA.
-     * Definisi "bentrok" di batas waktu (selesai sama dengan mulai) adalah KEPUTUSAN ANDA (docs/asumsi.md).
-     */
+    /** Memeriksa bentrok pada aset yang sama. */
     public boolean bentrok(Peminjaman baru) {
-    for (Peminjaman p : daftar) {
+        for (Peminjaman p : daftar) {
 
-        boolean asetSama = p.getAset().getKode()
-                .equals(baru.getAset().getKode());
+            if (p.getStatus() == StatusPeminjaman.DITOLAK
+                    || p.getStatus() == StatusPeminjaman.DIBATALKAN) {
+                continue;
+            }
 
-        boolean waktuBentrok =
-                !baru.getMulai().isAfter(p.getSelesai())
-                && !baru.getSelesai().isBefore(p.getMulai());
+            boolean asetSama = p.getAset().getKode()
+                    .equals(baru.getAset().getKode());
 
-        if (asetSama && waktuBentrok) {
-            return true;
+            boolean waktuBentrok =
+                    !baru.getMulai().isAfter(p.getSelesai())
+                    && !baru.getSelesai().isBefore(p.getMulai());
+
+            if (asetSama && waktuBentrok) {
+                return true;
+            }
         }
+
+        return false;
     }
 
-    return false;
-}
-
-    /** TODO minggu 7: semua peminjaman, diurutkan menurut waktu mulai (gunakan Comparator). */
+    /** Mengurutkan semua peminjaman berdasarkan waktu mulai. */
     public List<Peminjaman> semuaUrutMulai() {
-    List<Peminjaman> hasil = new ArrayList<>(daftar);
-
-    hasil.sort(Comparator.comparing(Peminjaman::getMulai));
-
-    return hasil;
-}
-
-    /** TODO minggu 7: peminjaman dikelompokkan menurut kode aset. */
-   public Map<String, List<Peminjaman>> perAset() {
-    Map<String, List<Peminjaman>> hasil = new java.util.LinkedHashMap<>();
-
-    for (Peminjaman p : daftar) {
-        String kodeAset = p.getAset().getKode();
-
-        hasil.computeIfAbsent(kodeAset, k -> new ArrayList<>()).add(p);
+        List<Peminjaman> hasil = new ArrayList<>(daftar);
+        hasil.sort(Comparator.comparing(Peminjaman::getMulai));
+        return hasil;
     }
 
-    return hasil;
-}
+    /** Mengelompokkan peminjaman berdasarkan kode aset. */
+    public Map<String, List<Peminjaman>> perAset() {
+        Map<String, List<Peminjaman>> hasil =
+                new java.util.LinkedHashMap<>();
 
-    /** TODO minggu 7: hapus peminjaman berdasarkan id. True jika ada yang terhapus. */
+        for (Peminjaman p : daftar) {
+            String kodeAset = p.getAset().getKode();
+            hasil.computeIfAbsent(kodeAset, k -> new ArrayList<>()).add(p);
+        }
+
+        return hasil;
+    }
+
+    /** Menghapus peminjaman berdasarkan ID. */
     public boolean hapus(String id) {
-    return daftar.removeIf(p -> p.getId().equals(id));
-}
+        return daftar.removeIf(p -> p.getId().equals(id));
+    }
 
     /**
-     * TODO minggu 9: periksa lalu tambahkan.
-     * Bentrok: PeminjamanBentrokException. Peminjam sudah memegang {@link #kuotaLaptop()} laptop yang
-     * aktif (status DISETUJUI atau DIPINJAM) dan mengajukan laptop lagi: KuotaHabisException.
+     * Mengajukan peminjaman setelah memeriksa bentrok dan kuota laptop.
      */
     public void ajukan(Peminjaman baru) {
-        throw new UnsupportedOperationException("TODO minggu 9: ajukan");
+
+        // Memeriksa jadwal bentrok.
+        if (bentrok(baru)) {
+            throw new PeminjamanBentrokException(
+                    baru.getAset().getKode()
+            );
+        }
+
+        // Kuota hanya berlaku untuk aset laptop.
+        if (baru.getAset().getJenis() == JenisAset.LAPTOP) {
+
+            int jumlahLaptopAktif = 0;
+
+            for (Peminjaman p : daftar) {
+
+                boolean peminjamSama = p.getPeminjam().id()
+                        .equals(baru.getPeminjam().id());
+
+                boolean laptopAktif =
+                        p.getAset().getJenis() == JenisAset.LAPTOP
+                        && (p.getStatus() == StatusPeminjaman.DISETUJUI
+                        || p.getStatus() == StatusPeminjaman.DIPINJAM);
+
+                if (peminjamSama && laptopAktif) {
+                    jumlahLaptopAktif++;
+                }
+            }
+
+            if (jumlahLaptopAktif >= kuotaLaptop) {
+                throw new KuotaHabisException(
+                        baru.getPeminjam().id(),
+                        kuotaLaptop
+                );
+            }
+        }
+
+        // Jika semua pemeriksaan berhasil, tambahkan peminjaman.
+        daftar.add(baru);
     }
 }

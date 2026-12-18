@@ -1,6 +1,8 @@
+
 package id.ac.upb.asetpinjam.model;
 
 import java.time.LocalDateTime;
+import id.ac.upb.asetpinjam.exception.StatusTidakSahException;
 
 /**
  * Satu pengajuan peminjaman aset oleh seorang peminjam pada rentang waktu tertentu.
@@ -59,10 +61,47 @@ public class Peminjaman {
     }
 
     /**
-     * TODO minggu 9: pindahkan ke status baru hanya jika perpindahan sah menurut
-     * docs/aturan-bisnis.md. Jika tidak sah, lempar StatusTidakSahException (dengan pesan jelas).
+     * Mengubah status peminjaman jika perpindahan diperbolehkan.
      */
     public void ubahStatus(StatusPeminjaman baru) {
-        throw new UnsupportedOperationException("TODO minggu 9: Peminjaman.ubahStatus");
+        boolean sah = false;
+
+        if (baru != null) {
+            switch (status) {
+                case DIAJUKAN:
+                    sah = baru == StatusPeminjaman.DISETUJUI
+                            || baru == StatusPeminjaman.DITOLAK;
+                    break;
+
+                case DISETUJUI:
+                    sah = baru == StatusPeminjaman.DIPINJAM
+                            || baru == StatusPeminjaman.DIBATALKAN;
+                    break;
+
+                case DIPINJAM:
+                    sah = baru == StatusPeminjaman.DIKEMBALIKAN
+                            || baru == StatusPeminjaman.TERLAMBAT;
+                    break;
+
+                case TERLAMBAT:
+                    sah = baru == StatusPeminjaman.DIKEMBALIKAN;
+                    break;
+
+                case DITOLAK:
+                case DIBATALKAN:
+                case DIKEMBALIKAN:
+                    sah = false;
+                    break;
+            }
+        }
+
+        if (!sah) {
+            throw new StatusTidakSahException(
+                    String.valueOf(status),
+                    String.valueOf(baru)
+            );
+        }
+
+        status = baru;
     }
 }
