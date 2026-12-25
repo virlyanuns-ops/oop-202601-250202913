@@ -29,7 +29,7 @@ Hasil pengujian menunjukkan **8 test dijalankan, 0 failure, dan 0 error**, sehin
 
 **Tautan commit GitHub:**
 
-https://github.com/virlyanuns-ops/oop-202601-250202913/commit/ac84c7db4e8ea19e0d4a74c2ca2e0b81802ca3db?utm_source=chatgpt.com
+https://github.com/virlyanuns-ops/oop-202601-250202913/commit/ac84c7db4e8ea19e0d4a74c2ca2e0b81802ca3db#diff-de03046249ec9cedeb04958b6b7cbb6c3c5bc3d20dde6dbdcebba9c83234a9da
 
 ## 4. Keputusan dan Asumsi
 
